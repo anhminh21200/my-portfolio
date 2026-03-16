@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apple Store Online — Sản phẩm Apple chính hãng</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+body{margin:0;font-family:"Inter",sans-serif;background:#fff;color:#1d1d1f}
+
+/* NAV */
+.nav{
+  position:sticky;top:0;
+  background:rgba(255,255,255,.8);
+  border-bottom:1px solid #e5e5e7;
+  backdrop-filter:blur(10px);
+  padding:16px 40px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+
+.logo{font-weight:700;font-size:20px}
+
+.search{
+  background:#f5f5f7;
+  max-width:400px;width:100%;
+  padding:10px;border-radius:8px;border:none;
+}
+
+.cart-btn{position:relative;cursor:pointer;font-size:22px}
+.cart-count{
+  position:absolute;top:-8px;right:-10px;
+  background:#ef4444;border-radius:50%;
+  font-size:12px;padding:2px 6px;color:#fff;
+}
+
+/* HERO */
+.hero{text-align:center;padding:50px 20px}
+.hero h1{font-size:46px;margin:0}
+.hero p{color:#6e6e73}
+
+/* GRID */
+.grid{
+  max-width:1100px;margin:30px auto;
+  padding:0 20px;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+  gap:24px;
+}
+
+/* CARD */
+.card{
+  background:#fff;border-radius:14px;
+  border:1px solid #e5e5e7;
+  padding:18px;transition:.25s;
+}
+.card:hover{
+  transform:translateY(-8px);
+  box-shadow:0 12px 40px rgba(0,0,0,.12);
+}
+.card img{width:100%;border-radius:10px}
+.price{font-weight:700;color:#0071e3;margin-top:6px}
+
+.btn{
+  margin-top:10px;
+  padding:10px 16px;
+  border-radius:8px;
+  background:#0071e3;
+  border:none;color:white;
+  cursor:pointer;
+}
+
+/* CART PANEL */
+.cart-panel{
+  position:fixed;right:-420px;top:0;
+  width:400px;height:100%;
+  background:#fff;padding:20px;
+  border-left:1px solid #e5e5e7;
+  transition:.3s;overflow-y:auto;
+}
+.cart-panel.open{right:0}
+
+.cart-item{
+  display:flex;justify-content:space-between;
+  margin-bottom:12px;border-bottom:1px solid #e5e5e7;
+  padding-bottom:8px;
+}
+.cart-item img{
+  width:48px;height:48px;object-fit:cover;
+  border-radius:8px;margin-right:8px
+}
+.cart-left{display:flex;align-items:center;gap:8px}
+
+.checkout-btn{
+  width:100%;margin-top:14px;
+  padding:12px;border:none;border-radius:10px;
+  background:#111;color:#fff;font-weight:600;
+  cursor:pointer
+}
+.clear-btn{
+  width:100%;margin-top:8px;
+  padding:10px;border:none;border-radius:10px;
+  background:#ef4444;color:#fff;
+  cursor:pointer
+}
+
+.total{font-size:18px;font-weight:700;margin-top:20px}
+
+footer{text-align:center;padding:40px;background:#f5f5f7;color:#6e6e73}
+</style>
+</head>
+
+<body>
+
+<div class="nav">
+  <div class="logo">Apple Store</div>
+
+  <input class="search"
+    placeholder="Tìm kiếm iPhone, Mac, iPad..."
+    oninput="searchProduct(this.value)">
+
+  <div class="cart-btn" onclick="toggleCart()">
+    🛒 <span class="cart-count" id="cartCount">0</span>
+  </div>
+</div>
+
+<div class="hero">
+  <h1>Sản phẩm Apple chính hãng</h1>
+  <p>Thiết kế tinh tế — Hiệu năng vượt trội</p>
+</div>
+
+<div class="grid" id="productGrid"></div>
+
+<div class="cart-panel" id="cartPanel">
+
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <h2>Giỏ hàng</h2>
+    <button onclick="toggleCart()"
+      style="background:none;border:none;font-size:22px;cursor:pointer">✕</button>
+  </div>
+
+  <div id="cartItems"></div>
+
+  <div class="total" id="totalPrice"></div>
+
+  <button class="checkout-btn" onclick="checkout()">
+    Thanh toán
+  </button>
+
+  <button class="clear-btn" onclick="clearCart()">
+    Xóa toàn bộ giỏ hàng
+  </button>
+</div>
+
+<footer>
+© 2026 Apple Store Online — Dự án portfolio
+</footer>
+
+<script>
+/* ===== DATA (ẢNH LOCAL) ===== */
+const products=[
+ {name:"iPhone 15 Pro Max",price:49990000,img:"picture/ip15promax.jpg"},
+ {name:"iPhone 15",price:29990000,img:"picture/ip15.jpg"},
+ {name:"MacBook Air M3",price:34990000,img:"picture/Macbook Air M3.jpg"},
+ {name:"MacBook Pro 14",price:49500000,img:"picture/Macbook Pro 14.jpg"},
+ {name:"iPad Pro M2",price:32990000,img:"picture/ipad pro m2.jpg"},
+ {name:"AirPods Pro 2",price:6290000,img:"picture/app2.jpg"}
+];
+
+let filtered=[...products];
+let cart=JSON.parse(localStorage.getItem("cart"))||[];
+
+/* ===== RENDER PRODUCTS ===== */
+function renderProducts(){
+  const grid=document.getElementById("productGrid");
+  grid.innerHTML="";
+  filtered.forEach((p,i)=>{
+    grid.innerHTML+=`
+      <div class="card">
+        <img src="${p.img}" alt="${p.name}">
+        <h3>${p.name}</h3>
+        <div class="price">${p.price.toLocaleString()}đ</div>
+        <button class="btn" onclick="addToCart(${i})">
+          Thêm vào giỏ
+        </button>
+      </div>`;
+  });
+}
+
+/* ===== SEARCH ===== */
+function searchProduct(q){
+  filtered=products.filter(p=>
+    p.name.toLowerCase().includes(q.toLowerCase())
+  );
+  renderProducts();
+}
+
+/* ===== CART ===== */
+function addToCart(i){
+  const item=filtered[i];
+  const found=cart.find(p=>p.name===item.name);
+
+  if(found) found.qty++;
+  else cart.push({...item,qty:1});
+
+  saveCart();
+  renderCart();
+}
+
+function removeItem(index){
+  cart.splice(index,1);
+  saveCart();
+  renderCart();
+}
+
+function clearCart(){
+  if(!confirm("Bạn muốn xóa toàn bộ giỏ hàng?")) return;
+  cart=[];
+  saveCart();
+  renderCart();
+}
+
+function toggleCart(){
+  document.getElementById("cartPanel")
+    .classList.toggle("open");
+}
+
+function renderCart(){
+  const list=document.getElementById("cartItems");
+  list.innerHTML="";
+  let total=0;
+
+  cart.forEach((item,idx)=>{
+    total+=item.price*item.qty;
+
+    list.innerHTML+=`
+      <div class="cart-item">
+        <div class="cart-left">
+          <img src="${item.img}">
+          <div>
+            <div>${item.name}</div>
+            <small>Số lượng: ${item.qty}</small>
+          </div>
+        </div>
+
+        <div>
+          ${(item.price*item.qty).toLocaleString()}đ
+          <button onclick="removeItem(${idx})"
+            style="background:none;border:none;color:#ef4444;cursor:pointer">
+            🗑️
+          </button>
+        </div>
+      </div>`;
+  });
+
+  document.getElementById("totalPrice")
+    .innerText="Tổng: "+total.toLocaleString()+"đ";
+
+  document.getElementById("cartCount")
+    .innerText=cart.reduce((s,i)=>s+i.qty,0);
+}
+
+function saveCart(){
+  localStorage.setItem("cart",JSON.stringify(cart));
+}
+
+function checkout(){
+  if(cart.length===0){
+    alert("Giỏ hàng đang trống.");
+    return;
+  }
+  alert("Demo portfolio — chưa tích hợp thanh toán.");
+}
+
+/* INIT */
+renderProducts();
+renderCart();
+</script>
+
+</body>
+</html>
